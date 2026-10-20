@@ -160,19 +160,15 @@ class Classifier:
             last_level[node] = node >= threshold
         return self._to_obdd(matrix)
 
-if __name__ == '__main__':
-    precision = 2
-    #filename = 'examples/169_wd2_0'
-    #output_filename = 'examples/169_wd2_0-quantized'
-    filename = 'examples/9_wd2_0'
-    output_filename = 'examples/9_wd2_0-quantized'
-    #filename = 'examples/test.nn'
-    #output_filename = 'examples/test-quantized.nn'
-    c = Classifier.read(filename)
-    print(c)
-    d = c.with_precision(precision)
-    print(d)
-    d.save(output_filename)
+def compile_neuron(input_filename,quantized_filename=None,precision=None):
+    c = Classifier.read(input_filename)
+    #print("classifier:\n", c)
+    if quantized_filename is not None:
+        d = c.with_precision(precision)
+        #print("quantized:\n", d)
+        d.save(output_filename)
+    else:
+        d = c
     with Timer("compiling"):
         obdd_manager,node = d.compile()
     with Timer("size"):
@@ -184,15 +180,17 @@ if __name__ == '__main__':
     print("node count before reduce: %d" % count_before)
     print(" node count after reduce: %d" % count_after)
 
-    obdd_manager.save_vtree("tmp.vtree")
-    obdd_manager.save_sdd("tmp.sdd",node)
+    obdd_manager.save_vtree(input_filename + ".vtree")
+    obdd_manager.save_sdd(input_filename + ".sdd",node)
 
+    """
     with Timer("to sdd"):
-        offset = int(c.offset)
-        sdd_manager,sdd_node = obdd_manager.obdd_to_sdd(node,offset=offset)
+        #offset = int(c.offset)
+        sdd_manager,sdd_node = obdd_manager.obdd_to_sdd(node) # offset=offset)
     with Timer("read sdd"):
         sdd_filename = b'tmp.sdd'
         alpha = sdd_manager.read_sdd_file(sdd_filename)
 
-    print("sdd nodes/size: %d/%d" % (sdd_node.count(),sdd_node.size()))
+        print("sdd nodes/size: %d/%d" % (sdd_node.count(),sdd_node.size()))
     print("sdd nodes/size: %d/%d" % (alpha.count(),alpha.size()))
+    """
