@@ -4,6 +4,8 @@ class ObddManager:
         #self.ordering = ordering # ACAC
         self.zero = ObddNode(is_terminal=True,sign=0,nid=0)
         self.one = ObddNode(is_terminal=True,sign=1,nid=1)
+        self.zero._negation = self.one
+        self.one._negation = self.zero
         self.id_counter = 2
         # unique node cache (possibly external)
         self.use_cache = use_cache
@@ -19,6 +21,16 @@ class ObddManager:
 
     def one_sink(self):
         return self.one
+
+    def negate(self,node):
+        if node._negation is not None:
+            return node._negation
+        hi = self.negate(node.hi)
+        lo = self.negate(node.lo)
+        new_node = self.new_node(node.dvar,hi,lo)
+        node._negation = new_node
+        new_node._negation = node
+        return new_node
 
     def obdd_to_cnf(self,root,base_index):
         from .cnf import Cnf
@@ -209,6 +221,7 @@ class ObddNode:
             self.is_decision_node = True
         self._bit = False
         self.data = None
+        self._negation = None
 
     def __iter__(self,marker=True,clear_data=False,clear_bits=True):
         cur,last = self,None
